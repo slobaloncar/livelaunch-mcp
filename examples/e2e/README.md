@@ -41,4 +41,4 @@ npx tsx launch-buy-links-claim.ts --send --website https://example.com --x https
 
 Link URLs have to match the server rules: https only, no query string; X is `x.com` or `twitter.com` with a single handle; Telegram is `t.me`. The `Domain` line is `livelaunch.fun`, which is on the server's allowlist. The message text is fixed. The words in that message are what the signature covers. They are not a second description of the launch cost.
 
-Creator fees on the bonding curve are 0.549% per trade. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade. The live `GET /fees` line in the script output is the config the server is using right now.
+Creator fees on the bonding curve are 0.549% per trade. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade. A 0.20% streamer fee (`streamerFeePct`) is added on trades LiveLaunch builds while a token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it. The live `GET /fees` line in the script output is the config the server is using right now.

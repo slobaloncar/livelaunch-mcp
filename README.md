@@ -154,8 +154,8 @@ Figures below match a live `GET https://livelaunch.fun/api/v1/fees` on 29 Novemb
 - New launches use config `7SY9n8eLcXfPWBWpa9ugWkWp4p6pJ1hgpfJFVb2DKsWr` (95/5 locked LP after graduation). `GET /api/v1/health` also lists older configs. Tokens keep the config they launched on.
 - Pool fee on the bonding curve: **1.125%** (`currentFeePct` / `normalFeePct`). Launch protection is off. The variable/dynamic fee is off.
 - Of that 1.125% pool fee, Meteora keeps 20% (0.225% of the trade). The creator fee on the bonding curve is **0.549%** per trade. The platform fee is 0.351% of the trade.
+- A **0.20%** streamer fee (`streamerFeePct`) is added on trades LiveLaunch builds while a token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it.
 - After graduation, the DAMM v2 pool fee is 1% (`migratedPoolFeeBps`: 100). New launches (95/5 config) pay creators ~0.76% of each trade. The platform share on that config is about 0.04%. Tokens on an earlier config keep that config's split.
-- LiveLaunch-built trades also send a **0.20%** streamer fee (`streamerFeePct`) to the token's streamer (the creator unless set). That is on top of the pool fee.
 - Referrers earn 30% of the platform fee for life (~0.105% of curve volume).
 
 ## Agent framework examples
