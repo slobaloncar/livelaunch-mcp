@@ -12,6 +12,11 @@
  * There is no platform launch fee. Launching costs about 0.035 SOL in Solana
  * network rent, plus the first buy and a small reserve (~0.006 SOL).
  *
+ * A 0.20% streamer fee (streamerFeePct) is added on trades LiveLaunch builds
+ * while a token is on the bonding curve. It goes to the live streamer. It is
+ * not part of the post-graduation fees, and trades routed via other apps do
+ * not pay it.
+ *
  * Wallet: SOLANA_KEYPAIR (path to a Solana CLI JSON keypair) or
  * SOLANA_SECRET_KEY (that JSON array, or base58). Never commit either.
  * Optional: SOLANA_RPC_URL, LIVELAUNCH_REFERRER (public key).
@@ -87,6 +92,7 @@ Referral and RPC:
 
 No platform launch fee. About 0.035 SOL Solana network rent, plus the first buy and a small reserve (~0.006 SOL).
 Creator fee on the bonding curve is 0.549% per trade. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade.
+A 0.20% streamer fee is added on trades LiveLaunch builds while a token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it.
 Referrers earn 30% of the platform fee for life (~0.105% of curve volume). Tracking works with your own RPC.
 `;
 }
@@ -269,8 +275,11 @@ function feeLine(fees: Json): void {
   console.log("Live GET /api/v1/fees");
   console.log(`  config: ${String(fees.config ?? "")}`);
   console.log(`  bonding-curve pool fee: ${String(fees.currentFeePct)}%  creator of trade: ${String(ofTrade?.creatorPct)}%  platform: ${String(ofTrade?.platformPct)}%`);
+  console.log(
+    `  streamer fee: ${String(fees.streamerFeePct)}% on trades LiveLaunch builds while the token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it.`,
+  );
   console.log(`  after graduation, creator of trade: ${String(gTrade?.creatorPct)}%  platform: ${String(gTrade?.platformPct)}%  (this config's locked LP)`);
-  console.log(`  streamerFeePct: ${String(fees.streamerFeePct)}  protectionEndsAt: ${String(fees.protectionEndsAt)}`);
+  console.log(`  protectionEndsAt: ${String(fees.protectionEndsAt)}`);
 }
 
 function referrerOf(opt: Map<string, string>, self: string | null): string | undefined {

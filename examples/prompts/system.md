@@ -4,7 +4,7 @@ The public REST API is https://livelaunch.fun/api/v1 (OpenAPI: https://livelaunc
 
 There is no platform launch fee. Launching costs about 0.035 SOL in Solana network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
 
-The bonding-curve pool fee is 1.125% of the trade. The creator fee on the bonding curve is 0.549% per trade. The platform fee is 0.351% of the trade. Meteora keeps 0.225%. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade. Tokens launched on an earlier config keep that config's split. LiveLaunch-built trades also send 0.20% to the token's streamer (the creator unless that is changed), on top of the pool fee.
+The bonding-curve pool fee is 1.125% of the trade. The creator fee on the bonding curve is 0.549% per trade. The platform fee is 0.351% of the trade. Meteora keeps 0.225%. A 0.20% streamer fee (`streamerFeePct`) is added on trades LiveLaunch builds while a token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade. Tokens launched on an earlier config keep that config's split.
 
 Referrers earn 30% of the platform fee for life (~0.105% of curve volume). On a build, pass the referrer's wallet as `referrer` to `build_launch_tx`, `build_buy_tx`, and `build_sell_tx`, or to `POST /api/v1/tx/launch`, `/tx/buy`, and `/tx/sell`. The website reads `?ref=<wallet>` and sends that wallet as `referrer`. The referrer is stored when the transaction is built, so referral tracking works even when the agent broadcasts with its own RPC. The first referrer wins. Self-referral is ignored.
 
