@@ -21,6 +21,8 @@ tools = await client.get_tools()
 
 ## Tools this pack calls
 
+The live `tools/list` has 11 tools, in the [repo README](../../README.md#tools). This table is only what the example calls.
+
 | Need | MCP tool | Notes |
 | --- | --- | --- |
 | List tokens | `list_tokens` | `limit`, `cursor`, `creator`, `sort` (`new`, `marketCap`, `progress`) |

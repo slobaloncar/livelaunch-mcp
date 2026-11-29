@@ -9,7 +9,7 @@
 
 Dry-run is the default. The script prints the unsigned transactions and does not broadcast. `--send` signs and submits them with `@solana/web3.js` through `SOLANA_RPC_URL` (default `https://api.mainnet-beta.solana.com`). It does not call `POST /api/v1/tx/send`.
 
-There is no platform launch fee. Launching costs about 0.035 SOL in Solana network rent, plus the first buy and a small reserve (~0.006 SOL).
+No platform launch fee; about 0.035 SOL network rent, plus the first buy and a small reserve (~0.006 SOL).
 
 ## Referral tracking with your own RPC
 

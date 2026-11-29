@@ -1,7 +1,7 @@
 {
   "name": "livelaunch-mcp",
   "version": "1.0.1",
-  "description": "Config-only DeepSeek Harness bundle that mounts the LiveLaunch remote MCP — a Solana token launchpad with unsigned-transaction tools for AI agents.",
+  "description": "Config-only DeepSeek Harness bundle that mounts the LiveLaunch remote MCP (11 tools) — a Solana token launchpad with unsigned-transaction tools for AI agents.",
   "license": "MIT",
   "repository": {
     "type": "git",

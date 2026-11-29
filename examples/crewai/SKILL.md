@@ -18,6 +18,8 @@ Keep the `with` block open while the crew runs. The adapter closes the MCP sessi
 
 ## Tools
 
+The live `tools/list` has 11 tools, in the [repo README](../../README.md#tools). This table is only what the example calls.
+
 | Need | MCP tool |
 | --- | --- |
 | List tokens | `list_tokens` |

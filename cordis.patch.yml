@@ -7,8 +7,9 @@
 # (`dsh plugin --profile web add github:slobaloncar/livelaunch-mcp`) or paste
 # this insert into ~/.dsh/cordis.patch.yml / .dsh/cordis.patch.yml and restart.
 #
-# Tools appear as mcp__livelaunch__*. LiveLaunch returns unsigned transactions
-# only; never send a private key to the server.
+# Tools appear as mcp__livelaunch__*. Live tools/list has 11 tools, in this order:
+# get_health, list_tokens, get_token, get_fees, get_quote, build_launch_tx, build_buy_tx, build_sell_tx, get_referral_stats, upload_image, build_claim_creator_fees_tx.
+# LiveLaunch returns unsigned transactions only; never send a private key to the server.
 - insert:
     - id: mcp-livelaunch
       name: '@deepseek-ai/dsh-mcp-client'

@@ -96,7 +96,7 @@ dsh plugin --profile web add @deepseek-ai/dsh-mcp-client@<your-dsh-version>
         failOnStartupError: false
 ```
 
-3. Restart `dsh web` (or your profile). Tools appear as `mcp__livelaunch__*`. Confirm the row with `dsh --profile web --dump-config`. Swap `web` for your profile name if you use another one.
+3. Restart `dsh web` (or your profile). Tools appear as `mcp__livelaunch__*`. The live server has 11 tools; the names, titles, and descriptions are in [Tools](#tools). Confirm the row with `dsh --profile web --dump-config`. Swap `web` for your profile name if you use another one.
 
 This repository is also a config-only DSH bundle (`dsh.bundle` in `package.json`). After the official MCP client is installed in the profile, you can add the same row with:
 
@@ -108,23 +108,23 @@ There is no build script, so a GitHub install does not need a `prepare` allowlis
 
 ## Tools
 
-Eleven tools, taken from a live `tools/list` on 29 November 2026. Read tools return data only. The `build_*` tools return an **unsigned** transaction; they do not broadcast.
+11 tools, in the order returned by a live `tools/list` on 29 November 2026. Titles and descriptions are the server's strings. Read tools return data only. `upload_image` stores an image and does not build a transaction. The `build_*` tools return an **unsigned** transaction; they do not broadcast.
 
 | Tool | Title | Kind | Description |
 | --- | --- | --- | --- |
 | `get_health` | Health | Read | API and Solana RPC health: slot, version, and the LiveLaunch config addresses. No transaction is built. |
-| `list_tokens` | List tokens | Read | List LiveLaunch tokens. Each row includes mint, pool, price, market cap, curve progress, `currentFeeBps`, and `protectionEndsAt` (null when that token has no launch protection). Optional: `limit`, `cursor`, `creator`, `sort`. |
-| `get_token` | Get token | Read | One LiveLaunch token: price, market cap, curve progress, current fee, launch protection, creator links, and unclaimed creator fees. Read `currentFeeBps` and `protectionEndsAt` before trading. Required: `mint`. |
-| `get_fees` | Fee schedule | Read | Fee model for new launches, including the current fee, launch protection, and the Meteora / creator / platform split. For a specific token, use `get_token`. |
-| `get_quote` | Quote buy or sell | Read | Quote a buy (amount is SOL) or a sell (amount is tokens). Returns `expectedOut`, `minOut`, the pool fee, and `poolFee.protectionEndsAt`. Does not build or send a transaction. Required: `mint`, `side`. |
-| `get_referral_stats` | Referral stats | Read | Referral earnings for one wallet: `sharePct`, `referredWallets`, `bindings`, `volumeSol`, `earnedSol`, `paidSol`, and `owedSol`. Required: `wallet`. No transaction is built. |
-| `upload_image` | Upload image | Read | Upload a png, jpeg, webp, or gif (max 3 MB) and get a permanent https URL. Pass `imageBase64` or `url`. Does not build a transaction. |
-| `build_launch_tx` | Build launch transaction | Unsigned tx | Build an unsigned launch transaction (token, metadata, Meteora bonding-curve pool, optional creator first buy). Pass `mint` as the public key of a keypair you generated and also sign with that keypair. If `mint` is omitted the server generates one and pre-signs only that mint key; the secret is not returned. Does not broadcast. Required: `creator`, `name`, `symbol`. |
-| `build_buy_tx` | Build buy transaction | Unsigned tx | Build an unsigned buy transaction for a LiveLaunch bonding curve. `solAmount` is decimal SOL. Sign locally with `wallet`. Does not broadcast. Required: `mint`, `wallet`. |
-| `build_sell_tx` | Build sell transaction | Unsigned tx | Build an unsigned sell transaction. Pass `tokenAmount`, `tokenAmountRaw`, or `percent` (1–100) of the wallet balance. Sign locally with `wallet`. Does not broadcast. Required: `mint`, `wallet`. |
-| `build_claim_creator_fees_tx` | Build creator fee claim | Unsigned tx | Build unsigned transactions that claim creator fees for one pool. After graduation this also claims the locked DAMM v2 position. Sign every transaction in `transactions` (`transaction` is the first). Does not broadcast. |
+| `list_tokens` | List tokens | Read | Publicly listed LiveLaunch tokens. Mainnet test tokens and admin-hidden tokens are omitted. Each row includes mint, pool, price, market cap, curve progress, currentFeeBps, and protectionEndsAt. A hidden token is still available from get_token. |
+| `get_token` | Get token | Read | One LiveLaunch token, including a test token that is hidden from lists. Price, market cap, curve progress, current fee, launch protection, creator links, and unclaimed creator fees. testToken is true when it is off public lists. Read currentFeeBps and protectionEndsAt before trading. |
+| `get_fees` | Fee schedule | Read | Fee model read from the live new-launch config, including the bonding-curve fee, launch protection, the Meteora / creator / platform split, streamerFeePct, and graduated (that config's locked LP). A config created from /admin locks graduated LP 95% creator / 5% platform: of the 1% DAMM v2 fee, Meteora keeps 0.20%, and of the 0.80% LP fee the creator gets about 0.76% of each trade and the platform about 0.04%. Curve trades built through LiveLaunch also send 0.20% to the live streamer, on top of the pool fee. That share is not part of post-graduation DAMM v2 fees, and trades through other apps do not pay it. Tokens on earlier configs keep their own split. For a specific token, use get_token. |
+| `get_quote` | Quote buy or sell | Read | Quote a buy (amount is SOL) or a sell (amount is tokens). Returns expectedOut, minOut, the pool fee, poolFee.protectionEndsAt, and streamerFee. Curve trades built through LiveLaunch add 0.20% to the live streamer on top of the pool fee. That share is not part of post-graduation DAMM v2 fees, and trades through other apps do not pay it. The streamer fee is skipped when wallet is the streamer. Does not build or send a transaction. |
+| `build_launch_tx` | Build launch transaction | Unsigned tx | Build an UNSIGNED launch transaction (token, metadata, Meteora bonding-curve pool, optional creator first buy). Image is optional. Pass mint as the public key of a keypair you generated and sign with that keypair too. If mint is omitted the server generates one and pre-signs only that mint key; the secret is not returned. Optional referrer is stored with this build and credited once the pool exists on-chain, including when you broadcast with your own RPC. Does not broadcast. |
+| `build_buy_tx` | Build buy transaction | Unsigned tx | Build an UNSIGNED buy transaction for a LiveLaunch bonding curve. solAmount is decimal SOL. Optional referrer binds this buyer for life (first referrer wins) and earns 30% of the platform fee on this trade once it is seen on-chain. Ignored on self-referral. A mint that already has a referrer is left unchanged. Sign locally with wallet. Does not broadcast. |
+| `build_sell_tx` | Build sell transaction | Unsigned tx | Build an UNSIGNED sell transaction. Pass tokenAmount, tokenAmountRaw, or percent (1–100) of the wallet balance. Optional referrer binds this seller for life (first referrer wins) and earns 30% of the platform fee on this trade once it is seen on-chain. Ignored on self-referral. A mint that already has a referrer is left unchanged. Sign locally with wallet. Does not broadcast. |
+| `get_referral_stats` | Referral stats | Read | Earn 30% of LiveLaunch platform fees from every wallet you refer, for life, agent or human. On a new config that is 0.1053% of bonding-curve volume and 0.012% of indexed post-graduation volume at a 95/5 lock. Returns referredWallets, bindings, volumeSol, earnedSol, paidSol and owedSol. Also attributes a pending referrer once its pool or trade is on-chain. No transaction is built. |
+| `upload_image` | Upload image | Upload | Upload a png, jpeg, webp, or gif (max 3 MB) and get a permanent https URL for a launch image. Pass imageBase64 (raw base64 or a data URL) or an https url to copy. Does not build a transaction. |
+| `build_claim_creator_fees_tx` | Build creator fee claim | Unsigned tx | Build UNSIGNED transactions that claim creator fees for one LiveLaunch pool. Before graduation this is the bonding-curve creator fee. After graduation it also claims DAMM v2 fees on the creator's permanently locked position, plus any leftover bonding-curve fees. Sign every transaction in transactions (transaction is the first). Does not broadcast. |
 
-`build_launch_tx`, `build_buy_tx`, and `build_sell_tx` take an optional `referrer` public key. On the website, `?ref=<wallet>` is stored in the browser and sent as that field. The referrer is stored when the transaction is built, so referral tracking works even when you broadcast with your own RPC. Referrers earn 30% of the platform fee for life (~0.105% of curve volume). The first referrer wins. Self-referral is ignored.
+`build_launch_tx`, `build_buy_tx`, and `build_sell_tx` take an optional `referrer` public key. On the website, `?ref=<wallet>` is stored in the browser and sent as that field. The referrer is stored when the transaction is built and credited once the pool or trade is on-chain, including when you broadcast with your own RPC. Referrers earn 30% of LiveLaunch platform fees from every wallet they refer, for life, agent or human. On a new config that is 0.1053% of bonding-curve volume and 0.012% of indexed post-graduation volume at a 95/5 lock. The first referrer wins. Self-referral is ignored. A mint that already has a referrer is left unchanged.
 
 ### Example: buy flow
 
@@ -150,13 +150,13 @@ LiveLaunch MCP is **non-custodial**.
 
 Figures below match a live `GET https://livelaunch.fun/api/v1/fees` on 29 November 2026. Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`. The agent packs load the same wording from [`examples/prompts/system.md`](./examples/prompts/system.md).
 
-- There is no platform launch fee. Launching costs about 0.035 SOL in Solana network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
+- No platform launch fee; about 0.035 SOL network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
 - New launches use config `7SY9n8eLcXfPWBWpa9ugWkWp4p6pJ1hgpfJFVb2DKsWr` (95/5 locked LP after graduation). `GET /api/v1/health` also lists older configs. Tokens keep the config they launched on.
 - Pool fee on the bonding curve: **1.125%** (`currentFeePct` / `normalFeePct`). Launch protection is off. The variable/dynamic fee is off.
 - Of that 1.125% pool fee, Meteora keeps 20% (0.225% of the trade). The creator fee on the bonding curve is **0.549%** per trade. The platform fee is 0.351% of the trade.
 - A **0.20%** streamer fee (`streamerFeePct`) is added on trades LiveLaunch builds while a token is on the bonding curve. It goes to the live streamer. It is not part of the post-graduation fees, and trades routed via other apps do not pay it.
 - After graduation, the DAMM v2 pool fee is 1% (`migratedPoolFeeBps`: 100). New launches (95/5 config) pay creators ~0.76% of each trade. The platform share on that config is about 0.04%. Tokens on an earlier config keep that config's split.
-- Referrers earn 30% of the platform fee for life (~0.105% of curve volume).
+- Referrers earn 30% of LiveLaunch platform fees for life, agent or human. On a new config that is 0.1053% of bonding-curve volume and 0.012% of indexed post-graduation volume at a 95/5 lock.
 
 ## Agent framework examples
 
@@ -177,7 +177,7 @@ ElizaOS (`plugin-livelaunch`) and Solana Agent Kit v2 (`solana-agent-kit-plugin-
 - ElizaOS: npm [`plugin-livelaunch`](https://www.npmjs.com/package/plugin-livelaunch) — source: [slobaloncar/plugin-livelaunch](https://github.com/slobaloncar/plugin-livelaunch)
 - DeepSeek Harness: config-only bundle in this repo (`cordis.patch.yml`). See [Use with DeepSeek Harness](#deepseek-harness).
 
-Official registry metadata for this remote server is in [`server.json`](./server.json) (`io.github.slobaloncar/livelaunch-mcp`). This repository does not publish the listing; publishing is a separate, approved step.
+Official registry metadata for this remote server is in [`server.json`](./server.json) (`io.github.slobaloncar/livelaunch`, version 1.0.2). [`.github/workflows/publish-mcp.yml`](./.github/workflows/publish-mcp.yml) publishes that file with `mcp-publisher` and GitHub OIDC. No registry secret is stored in the repository. Merging a pull request does not publish. Pushing the tag `v1.0.2` does. `workflow_dispatch` publishes the same `server.json` if you run it on the merged commit; publish a version only once.
 
 ## Disclaimer
 

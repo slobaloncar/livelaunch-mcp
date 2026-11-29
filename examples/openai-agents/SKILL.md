@@ -19,6 +19,8 @@ async with MCPServerStreamableHttp(
 
 ## Tools the example calls directly
 
+The live `tools/list` has 11 tools, in the [repo README](../../README.md#tools). This table is only what the example calls.
+
 | Need | `server.call_tool` |
 | --- | --- |
 | List tokens | `("list_tokens", {"limit": 5, "sort": "new"})` |

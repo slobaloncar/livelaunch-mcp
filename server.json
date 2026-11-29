@@ -1,13 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.slobaloncar/livelaunch-mcp",
+  "name": "io.github.slobaloncar/livelaunch",
   "title": "LiveLaunch",
-  "description": "Remote MCP for LiveLaunch, the Solana token launchpad. Unsigned-transaction tools for AI agents.",
-  "version": "1.0.1",
+  "description": "11 tools: health, list, token, fees, quote, launch, buy, sell, referrals, upload, claim.",
+  "version": "1.0.2",
   "websiteUrl": "https://livelaunch.fun",
   "repository": {
     "url": "https://github.com/slobaloncar/livelaunch-mcp",
-    "source": "github"
+    "source": "github",
+    "id": "1470787892"
   },
   "remotes": [
     {
