@@ -1,5 +1,5 @@
 # Config-only DeepSeek Harness bundle: mounts the public LiveLaunch MCP
-# (https://livelaunch.vercel.app/mcp) through the official
+# (https://livelaunch.fun/mcp) through the official
 # @deepseek-ai/dsh-mcp-client. No custom plugin code.
 #
 # Install the official MCP client into the same profile first, pinned to your
@@ -15,5 +15,5 @@
       config:
         serverName: livelaunch
         transport: streamable-http
-        url: https://livelaunch.vercel.app/mcp
+        url: https://livelaunch.fun/mcp
         failOnStartupError: false

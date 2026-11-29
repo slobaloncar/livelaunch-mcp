@@ -3,8 +3,8 @@
   "name": "io.github.slobaloncar/livelaunch-mcp",
   "title": "LiveLaunch",
   "description": "Remote MCP for LiveLaunch, the Solana token launchpad. Unsigned-transaction tools for AI agents.",
-  "version": "1.0.0",
-  "websiteUrl": "https://livelaunch.vercel.app",
+  "version": "1.0.1",
+  "websiteUrl": "https://livelaunch.fun",
   "repository": {
     "url": "https://github.com/slobaloncar/livelaunch-mcp",
     "source": "github"
@@ -12,7 +12,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://livelaunch.vercel.app/mcp"
+      "url": "https://livelaunch.fun/mcp"
     }
   ]
 }
