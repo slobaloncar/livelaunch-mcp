@@ -1,7 +1,15 @@
 node_modules/
 dist/
+__pycache__/
+*.pyc
 .env
 .env.*
 !.env.example
 *.log
 .DS_Store
+
+# Local Solana wallets. Never commit key material.
+keypair.json
+*.keypair.json
+*-mint.json
+id.json
