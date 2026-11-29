@@ -2,7 +2,7 @@
   "mcpServers": {
     "livelaunch": {
       "type": "http",
-      "url": "https://livelaunch.vercel.app/mcp"
+      "url": "https://livelaunch.fun/mcp"
     }
   }
 }

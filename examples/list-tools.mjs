@@ -5,7 +5,7 @@
  *
  *   node examples/list-tools.mjs
  */
-const MCP_URL = "https://livelaunch.vercel.app/mcp";
+const MCP_URL = "https://livelaunch.fun/mcp";
 
 const res = await fetch(MCP_URL, {
   method: "POST",

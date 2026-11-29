@@ -1,6 +1,6 @@
 # LiveLaunch MCP
 
-Remote MCP server for [LiveLaunch](https://livelaunch.vercel.app), a Solana token launchpad on [Meteora Dynamic Bonding Curve](https://livelaunch.vercel.app). Tokens graduate to Meteora DAMM v2.
+Remote MCP server for [LiveLaunch](https://livelaunch.fun), a Solana token launchpad on [Meteora Dynamic Bonding Curve](https://livelaunch.fun). Tokens graduate to Meteora DAMM v2.
 
 This repository holds **connection info and docs only**. It does not contain the LiveLaunch app, private keys, or API secrets. The live server runs at the URL below.
 
@@ -8,19 +8,21 @@ This repository holds **connection info and docs only**. It does not contain the
 
 | | |
 | --- | --- |
-| Endpoint | `https://livelaunch.vercel.app/mcp` |
+| Endpoint | `https://livelaunch.fun/mcp` |
 | Transport | Streamable HTTP, stateless |
 | Auth | None. No API key. |
 | Protocol | MCP (`2025-06-18` advertised; also `2025-11-25`, `2025-03-26`) |
 
+`https://livelaunch.vercel.app` is the same deployment and remains a working alias.
+
 Discovery files on the live site:
 
-- [Agents guide](https://livelaunch.vercel.app/agents)
-- [REST docs](https://livelaunch.vercel.app/developers)
-- [OpenAPI](https://livelaunch.vercel.app/openapi.json)
-- [llms.txt](https://livelaunch.vercel.app/llms.txt)
-- [MCP server card](https://livelaunch.vercel.app/mcp/server-card)
-- [`.well-known/mcp.json`](https://livelaunch.vercel.app/.well-known/mcp.json)
+- [Agents guide](https://livelaunch.fun/agents)
+- [REST docs](https://livelaunch.fun/developers)
+- [OpenAPI](https://livelaunch.fun/openapi.json)
+- [llms.txt](https://livelaunch.fun/llms.txt)
+- [MCP server card](https://livelaunch.fun/mcp/server-card)
+- [`.well-known/mcp.json`](https://livelaunch.fun/.well-known/mcp.json)
 
 ### Cursor, Claude Desktop, VS Code
 
@@ -30,7 +32,7 @@ Cursor:
 {
   "mcpServers": {
     "livelaunch": {
-      "url": "https://livelaunch.vercel.app/mcp"
+      "url": "https://livelaunch.fun/mcp"
     }
   }
 }
@@ -43,7 +45,7 @@ Claude Desktop / clients that want an explicit HTTP type:
   "mcpServers": {
     "livelaunch": {
       "type": "http",
-      "url": "https://livelaunch.vercel.app/mcp"
+      "url": "https://livelaunch.fun/mcp"
     }
   }
 }
@@ -56,7 +58,7 @@ Copies of these configs are in [`examples/`](./examples).
 If a client only speaks stdio, use [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
 
 ```bash
-npx mcp-remote https://livelaunch.vercel.app/mcp
+npx mcp-remote https://livelaunch.fun/mcp
 ```
 
 ```json
@@ -64,7 +66,7 @@ npx mcp-remote https://livelaunch.vercel.app/mcp
   "mcpServers": {
     "livelaunch": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://livelaunch.vercel.app/mcp"]
+      "args": ["-y", "mcp-remote", "https://livelaunch.fun/mcp"]
     }
   }
 }
@@ -90,7 +92,7 @@ dsh plugin --profile web add @deepseek-ai/dsh-mcp-client@<your-dsh-version>
       config:
         serverName: livelaunch
         transport: streamable-http
-        url: https://livelaunch.vercel.app/mcp
+        url: https://livelaunch.fun/mcp
         failOnStartupError: false
 ```
 
@@ -142,7 +144,7 @@ LiveLaunch MCP is **non-custodial**.
 
 ## Fees
 
-Figures below are from live `GET https://livelaunch.vercel.app/api/v1/fees` on 24 November 2026 (Europe/Sarajevo, UTC+1). Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`.
+Figures below are from live `GET https://livelaunch.fun/api/v1/fees` on 24 November 2026 (Europe/Sarajevo, UTC+1). Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`.
 
 - New launches use config `DaL8kWoBtQwK6bkpScT7b4hAPLPnU26vL3n6dbCciH9t`.
 - Pool fee: **1.125%** (`currentFeePct` / `normalFeePct`). Launch protection is off. The variable/dynamic fee is off.

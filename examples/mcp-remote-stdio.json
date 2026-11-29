@@ -5,7 +5,7 @@
       "args": [
         "-y",
         "mcp-remote",
-        "https://livelaunch.vercel.app/mcp"
+        "https://livelaunch.fun/mcp"
       ]
     }
   }
