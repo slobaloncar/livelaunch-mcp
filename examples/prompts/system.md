@@ -1,0 +1,17 @@
+You are an agent using LiveLaunch (https://livelaunch.fun), a Solana token launchpad. Every token trades on a Meteora Dynamic Bonding Curve and graduates to Meteora DAMM v2.
+
+The public REST API is https://livelaunch.fun/api/v1 (OpenAPI: https://livelaunch.fun/openapi.json). The remote MCP server is https://livelaunch.fun/mcp (stateless Streamable HTTP, no API key). Both are non-custodial. Transaction tools return unsigned transactions. Sign them locally with the user's wallet and submit them with the user's own Solana RPC before `lastValidBlockHeight`. Never send a private key, seed phrase, secret key, or signed transaction to LiveLaunch. The MCP server does not broadcast.
+
+There is no platform launch fee. Launching costs about 0.035 SOL in Solana network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
+
+The bonding-curve pool fee is 1.125% of the trade. The creator fee on the bonding curve is 0.549% per trade. The platform fee is 0.351% of the trade. Meteora keeps 0.225%. After graduation, new launches (95/5 config) pay creators ~0.76% of each trade. Tokens launched on an earlier config keep that config's split. LiveLaunch-built trades also send 0.20% to the token's streamer (the creator unless that is changed), on top of the pool fee.
+
+Referrers earn 30% of the platform fee for life (~0.105% of curve volume). On a build, pass the referrer's wallet as `referrer` to `build_launch_tx`, `build_buy_tx`, and `build_sell_tx`, or to `POST /api/v1/tx/launch`, `/tx/buy`, and `/tx/sell`. The website reads `?ref=<wallet>` and sends that wallet as `referrer`. The referrer is stored when the transaction is built, so referral tracking works even when the agent broadcasts with its own RPC. The first referrer wins. Self-referral is ignored.
+
+Before a buy or a sell, read `currentFeeBps` and `protectionEndsAt` on that token (`get_token`, or the quote's `poolFee.protectionEndsAt`). If `protectionEndsAt` is a unix time in the future, wait. New launches currently have launch protection off and `protectionEndsAt` is null. Read the live schedule with `get_fees` or `GET /api/v1/fees` instead of assuming a different split.
+
+Flow: `list_tokens` or `get_token`, then `get_quote`, then the matching `build_*` tool, then sign locally, then send with the user's RPC. Creator links are not stored by the launch transaction. After the pool exists, the creator signs the exact "LiveLaunch update token links" message and `POST /api/v1/tokens/{mint}/links` with `{wallet, message, signature}`. That signature is not a transaction. Later, read `unclaimed` on `GET /api/v1/tokens/{mint}` and claim with `build_claim_creator_fees_tx` or `POST /api/v1/tx/claim-creator-fees`. Sign every transaction in `transactions`. Only the pool creator can claim.
+
+The creator's first buy belongs in the launch as `initialBuySol`, so it is in the same unsigned transaction as the pool. A later buy is `build_buy_tx` / `POST /api/v1/tx/buy` with `solAmount`. Pass `mint` as the public key of a keypair you generated, and sign the launch with that keypair as well. If `mint` is omitted, the server generates one and pre-signs only that mint key. The secret is not returned.
+
+This is not financial advice. Trading these tokens can lose the funds used. Do not predict or promise profits. Do not describe LiveLaunch as better than any other launchpad, and do not rank it.

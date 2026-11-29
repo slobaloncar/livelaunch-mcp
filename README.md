@@ -108,7 +108,7 @@ There is no build script, so a GitHub install does not need a `prepare` allowlis
 
 ## Tools
 
-Nine tools, taken from a live `tools/list` on 24 November 2026 (Europe/Sarajevo, UTC+1). Read tools return data only. The `build_*` tools return an **unsigned** transaction; they do not broadcast.
+Eleven tools, taken from a live `tools/list` on 29 November 2026. Read tools return data only. The `build_*` tools return an **unsigned** transaction; they do not broadcast.
 
 | Tool | Title | Kind | Description |
 | --- | --- | --- | --- |
@@ -117,10 +117,14 @@ Nine tools, taken from a live `tools/list` on 24 November 2026 (Europe/Sarajevo,
 | `get_token` | Get token | Read | One LiveLaunch token: price, market cap, curve progress, current fee, launch protection, creator links, and unclaimed creator fees. Read `currentFeeBps` and `protectionEndsAt` before trading. Required: `mint`. |
 | `get_fees` | Fee schedule | Read | Fee model for new launches, including the current fee, launch protection, and the Meteora / creator / platform split. For a specific token, use `get_token`. |
 | `get_quote` | Quote buy or sell | Read | Quote a buy (amount is SOL) or a sell (amount is tokens). Returns `expectedOut`, `minOut`, the pool fee, and `poolFee.protectionEndsAt`. Does not build or send a transaction. Required: `mint`, `side`. |
+| `get_referral_stats` | Referral stats | Read | Referral earnings for one wallet: `sharePct`, `referredWallets`, `bindings`, `volumeSol`, `earnedSol`, `paidSol`, and `owedSol`. Required: `wallet`. No transaction is built. |
+| `upload_image` | Upload image | Read | Upload a png, jpeg, webp, or gif (max 3 MB) and get a permanent https URL. Pass `imageBase64` or `url`. Does not build a transaction. |
 | `build_launch_tx` | Build launch transaction | Unsigned tx | Build an unsigned launch transaction (token, metadata, Meteora bonding-curve pool, optional creator first buy). Pass `mint` as the public key of a keypair you generated and also sign with that keypair. If `mint` is omitted the server generates one and pre-signs only that mint key; the secret is not returned. Does not broadcast. Required: `creator`, `name`, `symbol`. |
 | `build_buy_tx` | Build buy transaction | Unsigned tx | Build an unsigned buy transaction for a LiveLaunch bonding curve. `solAmount` is decimal SOL. Sign locally with `wallet`. Does not broadcast. Required: `mint`, `wallet`. |
 | `build_sell_tx` | Build sell transaction | Unsigned tx | Build an unsigned sell transaction. Pass `tokenAmount`, `tokenAmountRaw`, or `percent` (1–100) of the wallet balance. Sign locally with `wallet`. Does not broadcast. Required: `mint`, `wallet`. |
-| `build_claim_creator_fees_tx` | Build creator fee claim | Unsigned tx | Build an unsigned transaction that claims the creator trading fees for one LiveLaunch pool to the creator wallet. Pass the creator public key and a mint or pool. Sign locally. Does not broadcast. |
+| `build_claim_creator_fees_tx` | Build creator fee claim | Unsigned tx | Build unsigned transactions that claim creator fees for one pool. After graduation this also claims the locked DAMM v2 position. Sign every transaction in `transactions` (`transaction` is the first). Does not broadcast. |
+
+`build_launch_tx`, `build_buy_tx`, and `build_sell_tx` take an optional `referrer` public key. On the website, `?ref=<wallet>` is stored in the browser and sent as that field. The referrer is stored when the transaction is built, so referral tracking works even when you broadcast with your own RPC. Referrers earn 30% of the platform fee for life (~0.105% of curve volume). The first referrer wins. Self-referral is ignored.
 
 ### Example: buy flow
 
@@ -144,13 +148,27 @@ LiveLaunch MCP is **non-custodial**.
 
 ## Fees
 
-Figures below are from live `GET https://livelaunch.fun/api/v1/fees` on 24 November 2026 (Europe/Sarajevo, UTC+1). Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`.
+Figures below match a live `GET https://livelaunch.fun/api/v1/fees` on 29 November 2026. Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`. The agent packs load the same wording from [`examples/prompts/system.md`](./examples/prompts/system.md).
 
-- New launches use config `DaL8kWoBtQwK6bkpScT7b4hAPLPnU26vL3n6dbCciH9t`.
-- Pool fee: **1.125%** (`currentFeePct` / `normalFeePct`). Launch protection is off. The variable/dynamic fee is off.
-- Of that 1.125% pool fee, Meteora keeps 20% (0.225% of the trade). The rest is split creator 48.8% / platform 31.2% of the pool fee, which is 0.549% and 0.351% of the trade.
+- There is no platform launch fee. Launching costs about 0.035 SOL in Solana network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
+- New launches use config `7SY9n8eLcXfPWBWpa9ugWkWp4p6pJ1hgpfJFVb2DKsWr` (95/5 locked LP after graduation). `GET /api/v1/health` also lists older configs. Tokens keep the config they launched on.
+- Pool fee on the bonding curve: **1.125%** (`currentFeePct` / `normalFeePct`). Launch protection is off. The variable/dynamic fee is off.
+- Of that 1.125% pool fee, Meteora keeps 20% (0.225% of the trade). The creator fee on the bonding curve is **0.549%** per trade. The platform fee is 0.351% of the trade.
+- After graduation, the DAMM v2 pool fee is 1% (`migratedPoolFeeBps`: 100). New launches (95/5 config) pay creators ~0.76% of each trade. The platform share on that config is about 0.04%. Tokens on an earlier config keep that config's split.
 - LiveLaunch-built trades also send a **0.20%** streamer fee (`streamerFeePct`) to the token's streamer (the creator unless set). That is on top of the pool fee.
-- After graduation, the DAMM v2 pool fee is 1% (`migratedPoolFeeBps`: 100). That 1% is not the bonding-curve fee.
+- Referrers earn 30% of the platform fee for life (~0.105% of curve volume).
+
+## Agent framework examples
+
+Prompt packs and a dry-run script are in [`examples/README.md`](./examples/README.md):
+
+- [LangChain](./examples/langchain/SKILL.md)
+- [CrewAI](./examples/crewai/SKILL.md)
+- [AutoGen](./examples/autogen/SKILL.md)
+- [OpenAI Agents SDK](./examples/openai-agents/SKILL.md)
+- [Launch → first buy → links → claim](./examples/e2e/README.md) (prints unsigned transactions; broadcasts only with `--send`)
+
+ElizaOS (`plugin-livelaunch`) and Solana Agent Kit v2 (`solana-agent-kit-plugin-livelaunch`) are the npm packages in [SDKs and plugins](#sdks-and-plugins). This repo links them and does not reimplement them.
 
 ## SDKs and plugins
 

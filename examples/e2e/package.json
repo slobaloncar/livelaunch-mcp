@@ -1,0 +1,21 @@
+{
+  "name": "livelaunch-e2e-example",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Dry-run LiveLaunch flow: launch, first buy, signed link update, fee check, and claim. Sends only with --send.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx launch-buy-links-claim.ts"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "bs58": "^6.0.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

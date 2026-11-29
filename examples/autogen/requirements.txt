@@ -1,0 +1,4 @@
+autogen-agentchat==0.7.5
+autogen-ext[mcp]==0.7.5
+# 0.7.5 imports mcp.shared.context.RequestContext, which MCP Python SDK 2 removed.
+mcp>=1.11,<2
