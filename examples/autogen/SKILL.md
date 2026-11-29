@@ -19,6 +19,8 @@ Install with `pip install -r requirements.txt` (`autogen-agentchat` and `autogen
 
 ## Tools
 
+The live `tools/list` has 11 tools, in the [repo README](../../README.md#tools). This table is only what the example calls.
+
 | Need | Call |
 | --- | --- |
 | List tokens | `workbench.call_tool("list_tokens", {"limit": 5, "sort": "new"})` |
