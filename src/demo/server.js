@@ -60,6 +60,11 @@ export function createDemoServer(services = createServices()) {
         }));
         return;
       }
+      if (url.pathname === "/favicon.ico") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
       if (url.pathname.startsWith("/api/")) {
         sendJson(res, 404, { error: { code: "NOT_FOUND", message: "Unknown API path." } });
         return;

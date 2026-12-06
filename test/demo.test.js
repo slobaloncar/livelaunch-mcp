@@ -45,6 +45,9 @@ test("the demo serves attribution and does not echo a key", async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   try {
+    const icon = await fetch(`http://127.0.0.1:${port}/favicon.ico`);
+    assert.equal(icon.status, 204);
+
     const page = await fetch(`http://127.0.0.1:${port}/`);
     const html = await page.text();
     assert.equal(page.status, 200);
