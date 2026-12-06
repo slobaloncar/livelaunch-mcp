@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "livelaunch": {
+      "url": "https://livelaunch.fun/mcp"
+    },
+    "livelaunch-coingecko": {
+      "command": "node",
+      "args": ["/absolute/path/to/livelaunch-mcp/src/cli.js", "mcp"]
+    }
+  }
+}

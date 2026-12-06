@@ -40,3 +40,7 @@ Referrers earn 30% of LiveLaunch platform fees for life, agent or human. On a ne
 Copy [`./.env.example`](./.env.example) if you want local names for the RPC, the keypair path, and the referrer. Do not commit a keypair or a `.env` file.
 
 Rate limits, shared by REST and MCP: 120 reads/min, 30 transaction builds/min, 20 sends/min per IP.
+
+## CoinGecko companion
+
+The live server still has 11 tools. From 1 December 2026 a local MCP in this repository adds CoinGecko Solana tools and a loopback demo. Setup, the tool list, and attribution are in the [repo README](../README.md#what-was-built-from-1-december-2026). These packs keep calling only `https://livelaunch.fun/mcp`. Point a second MCP entry at `node src/cli.js mcp` when you want `check_price_before_trade` in front of `build_buy_tx` and `build_sell_tx`.
