@@ -105,15 +105,21 @@ Launch cost, when this repo mentions it: no platform launch fee; about 0.035 SOL
 
 ## Screenshots
 
-Captured 6 December 2026 from `npm run demo` with no `COINGECKO_API_KEY`. LiveLaunch rows and the fee schedule are the public API. CoinGecko panels say the key is missing, which is what a judge sees before adding a key. After you set the key, restart `npm run demo`, refresh, and replace these with the filled radar, a mint lookup, and a price check.
+Captured 6 December 2026 from `npm run demo` with a CoinGecko Pro key. LiveLaunch rows and the fee schedule are from the public API. CoinGecko panels show live on-chain Solana data from the Pro API. Attribution stays along the bottom of each frame.
 
-![Curve radar: LiveLaunch fees and tokens, CoinGecko key not set, attribution along the bottom](docs/screenshots/radar.png)
+![Curve radar: LiveLaunch fee schedule and on-curve tokens, CoinGecko reserve figures on those rows, ten trending 24h Solana pools, attribution along the bottom](docs/screenshots/radar.png)
 
-![Mint lookup without a key returns a clear error and does not invent a price](docs/screenshots/due-diligence.png)
+The radar shows the live fee schedule (pool fee 1.125%, or 112.5 bps; on the curve, creator 0.549%, platform 0.351%, Meteora 0.225%; after graduation, creator 0.76%, platform 0.04%, Meteora 0.2%; streamer fee 0.2%), the two tokens then on the curve (EAC and STA), and CoinGecko's trending 24h Solana pools with USD price, reserve, 24h volume and 24h change. CoinGecko returned a reserve USD for both LiveLaunch mints but not a USD price or 24h change, so those two columns read "not returned". There were no graduated LiveLaunch tokens in this response.
 
-![Price check without a key fails before a trade, and the attribution lockups stay on screen](docs/screenshots/price-check.png)
+![Mint lookup for Jupiter (JUP) with live CoinGecko market data, the JUP/SOL top pool, holder count, and recent OHLCV candles](docs/screenshots/due-diligence.png)
 
-To capture your own: run `npm run demo`, open http://127.0.0.1:8787, refresh after the key is loaded, submit a mint and a buy amount, and save the radar, the due-diligence result, and the price-check verdict.
+The due-diligence shot is a mint lookup for Jupiter (`JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`). LiveLaunch had no graduated token with a CoinGecko pool, and the two on-curve mints returned no CoinGecko USD price or top pool, so this frame uses JUP. It shows name, symbol, price USD, 24h volume, reserve, market cap, FDV, the JUP/SOL top pool, GT score, holders, mint and freeze authority, a GeckoTerminal link, recent OHLCV, and CoinGecko source lines.
+
+![Price check of a 0.1 SOL buy on the LiveLaunch STA curve token, with the cannot_compare verdict, LiveLaunch quote, SOL USD price, and gap formula](docs/screenshots/price-check.png)
+
+The price-check shot is a 0.1 SOL buy on StreamAgent (STA, `DC7kKZ3WWZHQ7Lhsx259exFuMJ9N8SdDT8Gp3XT3aA1V`) with a 5% max gap. The LiveLaunch quote returns an expected out, a min out, and a 1.125% pool fee, and CoinGecko returns a SOL price USD. Because CoinGecko did not return a USD price for the STA mint, the verdict is `cannot_compare`, Gap % is "not returned", and the gap formula is still shown. This page does not build a transaction.
+
+To capture your own: run `npm run demo` with `COINGECKO_API_KEY` set, open http://127.0.0.1:8787, submit a mint and a buy amount, and save the radar, the due-diligence result, and the price-check verdict.
 
 ## Connect
 
