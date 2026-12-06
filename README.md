@@ -2,7 +2,118 @@
 
 Remote MCP server for [LiveLaunch](https://livelaunch.fun), a Solana token launchpad on [Meteora Dynamic Bonding Curve](https://livelaunch.fun). Tokens graduate to Meteora DAMM v2.
 
-This repository holds **connection info and docs only**. It does not contain the LiveLaunch app, private keys, or API secrets. The live server runs at the URL below.
+The live server at the URL below is unchanged: 11 tools, no API key, unsigned transactions only. This repository does not contain the LiveLaunch app or private keys.
+
+From 1 December 2026 the clone also runs a local CoinGecko companion. Setup is the next section. The remote server at `https://livelaunch.fun/mcp` is still the 11-tool MCP described under [Tools](#tools).
+
+## What was built from 1 December 2026
+
+Before this date the repository was connection docs for the remote LiveLaunch MCP (the 11 tools, the DeepSeek Harness bundle, and the registry file `server.json`). That remote server is not modified here. `server.json` still points at `https://livelaunch.fun/mcp`. Merging this work does not publish a new registry entry.
+
+The new work is a local companion an agent can run beside that server:
+
+- `src/coingecko.js` calls the CoinGecko Pro API for Solana on-chain data. The key stays in the process.
+- `src/livelaunch.js` reads the public LiveLaunch API (no key) for curve status, quotes, and the fee schedule.
+- Three stdio MCP tools in `src/mcp.js`: `get_solana_market`, `list_solana_pools`, and `check_price_before_trade`.
+- A local demo at `npm run demo` (Curve radar) that uses the same functions and shows CoinGecko and GeckoTerminal attribution.
+- Mock-HTTP tests in `test/`. They do not call CoinGecko and do not read a real key.
+
+`check_price_before_trade` is the step before `build_buy_tx` or `build_sell_tx` on the remote MCP. It does not build, sign, or broadcast.
+
+## Setup
+
+Node.js 20 or newer.
+
+```bash
+git clone https://github.com/slobaloncar/livelaunch-mcp.git
+cd livelaunch-mcp
+npm install
+cp .env.example .env
+```
+
+Edit `.env` so `COINGECKO_API_KEY` is your Pro or Analyst key. Do not commit `.env`. The demo API host rejects a Pro key; this server always uses `https://pro-api.coingecko.com`.
+
+```bash
+npm test
+npm run demo
+```
+
+Open http://127.0.0.1:8787 . The page binds to loopback and does not send the key to the browser.
+
+The stdio MCP for Cursor, Claude Desktop, or any client that can spawn a process:
+
+```bash
+npm start
+```
+
+That is `node src/cli.js mcp`. It reads `.env` from the repository root even if the client starts the process elsewhere. Keep the remote LiveLaunch server configured as well. A copy of both entries is in [`examples/cursor-coingecko.json`](./examples/cursor-coingecko.json). Use an absolute path to `src/cli.js` in the client config. Do not put the key in that JSON file; leave it in `.env`.
+
+```json
+{
+  "mcpServers": {
+    "livelaunch": {
+      "url": "https://livelaunch.fun/mcp"
+    },
+    "livelaunch-coingecko": {
+      "command": "node",
+      "args": ["/absolute/path/to/livelaunch-mcp/src/cli.js", "mcp"]
+    }
+  }
+}
+```
+
+`npm test` and GitHub Actions do not need `COINGECKO_API_KEY`. The tests pass a mock `fetch`.
+
+The DeepSeek Harness bundle in this repo still mounts only the remote 11-tool server. It does not start the CoinGecko process, because that process needs the key on your machine.
+
+## How Coingecko API is used
+
+The companion is a server-side client. `COINGECKO_API_KEY` is sent only as the header `x-cg-pro-api-key` to `https://pro-api.coingecko.com/api/v3`. It is not a query parameter, not written to logs, and not included in tool or demo JSON. Requests are https GET, with a 12 second timeout, a 2 MB body cap, and no redirect following. Paths are built by this code. A mint or pool must match a Solana base58 address before it is placed in a path.
+
+Network id for every on-chain call is `solana`. Endpoints:
+
+| Tool or page | CoinGecko path |
+| --- | --- |
+| `get_solana_market`, demo mint lookup | `/onchain/networks/solana/tokens/{mint}?include=top_pools` |
+| same | `/onchain/networks/solana/tokens/{mint}/info` |
+| same, for the top pool | `/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=5&currency=usd` |
+| same | `/onchain/networks/solana/pools/{pool}/trades` (`per_page=8`; if that parameter is rejected the client retries without it and keeps 8 trades) |
+| `list_solana_pools` kind `trending`, demo | `/onchain/networks/solana/trending_pools?include=base_token,quote_token,dex&duration=1h\|6h\|24h` |
+| `list_solana_pools` kind `new`, demo | `/onchain/networks/solana/new_pools?include=base_token,quote_token,dex` |
+| `check_price_before_trade`, demo prices | `/onchain/simple/networks/solana/token_price/{addresses}` with market cap, 24h volume, 24h change, and total reserve |
+
+Responses are cached in memory: prices and trades 15 seconds, token and pool lists 30 seconds, OHLCV 60 seconds, token info 5 minutes. A missing key fails the tool with `MISSING_API_KEY` before any request. `401` and `403` fail the tool. A mint CoinGecko does not index is returned as an empty field plus the error for that call, not as a made-up price.
+
+Tool JSON includes `attribution` with "Data provided by Coingecko", "On-chain data provided by GeckoTerminal", and "Powered by Coingecko API", plus the endpoint and `fetchedAt` for each call. The demo shows the official CoinGecko and GeckoTerminal lockups, unmodified, next to those phrases. Guidance: [CoinGecko attribution](https://brand.coingecko.com/resources/attribution-guide).
+
+## How Solana is used
+
+Solana is the chain the tools query. CoinGecko's on-chain network id is `solana` (not an asset-platform id). Mints and pools are Solana addresses. Pool and token links point at `geckoterminal.com/solana/...`.
+
+LiveLaunch is the Solana launchpad on Meteora Dynamic Bonding Curve. The companion reads `https://livelaunch.fun/api/v1/tokens`, `/tokens/{mint}`, `/quote`, and `/fees` with no key. Those fields (curve progress, `isMigrated`, `priceSol`, `currentFeeBps`, `protectionEndsAt`, quote `expectedOutUi` and `executionPriceSol`) are labeled `provider: "livelaunch"`.
+
+`check_price_before_trade` is the gate in front of the remote tools `build_buy_tx` and `build_sell_tx`:
+
+- Buy `amount` is SOL. Sell `amount` is tokens.
+- The gap is `(executionPriceSol × CoinGecko SOL price − CoinGecko token price) / CoinGecko token price × 100`. SOL is the wrapped SOL mint `So11111111111111111111111111111111111111112`. The formula and both inputs are in the tool result.
+- `wait_for_protection` when `protectionEndsAt` is a unix time in the future.
+- `graduated_off_curve` when LiveLaunch reports `isMigrated`. Those build tools only trade the bonding curve. The CoinGecko pool price is the on-chain figure for a graduated mint.
+- `gap_too_wide` when the absolute gap exceeds the caller threshold (`maxGapPct`, default 5). The threshold is the caller's, not a CoinGecko score.
+- The tool never builds a transaction and never asks for a private key. Signing stays on the existing LiveLaunch flow.
+
+Launch cost, when this repo mentions it: no platform launch fee; about 0.035 SOL network costs. Fee percents on the demo come from `GET /api/v1/fees` at request time. They are not hardcoded in the page.
+
+## Screenshots
+
+Captured 6 December 2026 from `npm run demo` with no `COINGECKO_API_KEY`. LiveLaunch rows and the fee schedule are the public API. CoinGecko panels say the key is missing, which is what a judge sees before adding a key. After you set the key, restart `npm run demo`, refresh, and replace these with the filled radar, a mint lookup, and a price check.
+
+![Curve radar: LiveLaunch fees and tokens, CoinGecko key not set, attribution along the bottom](docs/screenshots/radar.png)
+
+![Mint lookup without a key returns a clear error and does not invent a price](docs/screenshots/due-diligence.png)
+
+![Price check without a key fails before a trade, and the attribution lockups stay on screen](docs/screenshots/price-check.png)
+
+To capture your own: run `npm run demo`, open http://127.0.0.1:8787, refresh after the key is loaded, submit a mint and a buy amount, and save the radar, the due-diligence result, and the price-check verdict.
 
 ## Connect
 
@@ -148,7 +259,7 @@ LiveLaunch MCP is **non-custodial**.
 
 ## Fees
 
-Figures below match a live `GET https://livelaunch.fun/api/v1/fees` on 29 November 2026. Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`. The agent packs load the same wording from [`examples/prompts/system.md`](./examples/prompts/system.md).
+Figures below match a live `GET https://livelaunch.fun/api/v1/fees` on 29 November 2026. Re-checked on 6 December 2026; the figures in this section still matched that response. Before trading a specific token, read that token's `currentFeeBps` and `protectionEndsAt` with `get_token`. The agent packs load the same wording from [`examples/prompts/system.md`](./examples/prompts/system.md).
 
 - No platform launch fee; about 0.035 SOL network rent, plus the creator's first buy and a small reserve (~0.006 SOL) when that first buy is included.
 - New launches use config `7SY9n8eLcXfPWBWpa9ugWkWp4p6pJ1hgpfJFVb2DKsWr` (95/5 locked LP after graduation). `GET /api/v1/health` also lists older configs. Tokens keep the config they launched on.

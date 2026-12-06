@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curve radar — LiveLaunch and CoinGecko</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="mast">
+    <p class="kicker">LiveLaunch · Solana · local demo</p>
+    <h1>Curve radar</h1>
+    <p class="deck">Bonding-curve status from the LiveLaunch public API, next to CoinGecko on-chain Solana pools. Figures are the values those APIs returned.</p>
+    <p id="key-status" class="key-status">Checking the server…</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="fees-title">
+      <div class="panel-head">
+        <h2 id="fees-title">Fee schedule</h2>
+        <button type="button" id="refresh">Refresh</button>
+      </div>
+      <p class="static-note">Launch cost: no platform launch fee; about 0.035 SOL network costs. That network cost is not a field on the fees endpoint.</p>
+      <div id="fees">Loading the LiveLaunch fee schedule…</div>
+    </section>
+
+    <article class="panel" aria-labelledby="curve-title">
+      <h2 id="curve-title">On the curve</h2>
+      <p class="source-line" id="curve-source"></p>
+      <div id="on-curve" class="table-wrap"></div>
+    </article>
+    <article class="panel" aria-labelledby="grad-title">
+      <h2 id="grad-title">Graduated</h2>
+      <p class="source-line" id="grad-source"></p>
+      <div id="graduated" class="table-wrap"></div>
+    </article>
+
+    <section class="panel" aria-labelledby="pools-title">
+      <div class="panel-head">
+        <h2 id="pools-title">Solana pools</h2>
+        <div class="pool-switch" role="group" aria-label="Pool list">
+          <button type="button" id="show-trending" aria-pressed="true">Trending 24h</button>
+          <button type="button" id="show-new" aria-pressed="false">New</button>
+        </div>
+      </div>
+      <label class="filter">Caller reserve filter (USD)
+        <input id="reserve-filter" inputmode="decimal" placeholder="leave empty to show every returned pool">
+      </label>
+      <p class="source-line" id="pool-source"></p>
+      <div id="pools" class="table-wrap"></div>
+    </section>
+
+    <section class="split">
+      <article class="panel">
+        <h2>Mint due diligence</h2>
+        <form id="market-form">
+          <label>Solana mint
+            <input name="mint" required autocomplete="off" spellcheck="false" placeholder="mint address">
+          </label>
+          <label class="check"><input name="includeInactive" type="checkbox"> include_inactive_source</label>
+          <button type="submit">Read CoinGecko</button>
+        </form>
+        <div id="market-result"></div>
+      </article>
+      <article class="panel">
+        <h2>Price check before a curve trade</h2>
+        <form id="pretrade-form">
+          <label>Solana mint
+            <input name="mint" required autocomplete="off" spellcheck="false" placeholder="mint address">
+          </label>
+          <div class="row">
+            <label>Side
+              <select name="side">
+                <option value="buy">buy (amount in SOL)</option>
+                <option value="sell">sell (amount in tokens)</option>
+              </select>
+            </label>
+            <label>Amount
+              <input name="amount" required inputmode="decimal" value="0.1">
+            </label>
+            <label>Max gap %
+              <input name="maxGapPct" inputmode="decimal" value="5">
+            </label>
+          </div>
+          <button type="submit">Compare quote</button>
+        </form>
+        <p class="static-note">This page does not build a transaction. The LiveLaunch buy and sell tools stay on https://livelaunch.fun/mcp.</p>
+        <div id="pretrade-result"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="attribution">
+    <a class="logo-link" href="https://www.coingecko.com/?utm_source=livelaunch&amp;utm_medium=referral">
+      <img src="/brand/CG-Lockup-2.svg" alt="CoinGecko" height="36">
+    </a>
+    <p>Data provided by Coingecko</p>
+    <a class="logo-link" href="https://www.geckoterminal.com/?utm_source=livelaunch&amp;utm_medium=referral">
+      <img src="/brand/GT-Lockup.svg" alt="GeckoTerminal" height="36">
+    </a>
+    <p>On-chain data provided by GeckoTerminal</p>
+    <p><a href="https://www.coingecko.com/en/api?utm_source=livelaunch&amp;utm_medium=referral">Powered by Coingecko API</a></p>
+  </footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

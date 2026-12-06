@@ -1,7 +1,17 @@
 {
   "name": "livelaunch-mcp",
   "version": "1.0.1",
-  "description": "Config-only DeepSeek Harness bundle that mounts the LiveLaunch remote MCP (11 tools) — a Solana token launchpad with unsigned-transaction tools for AI agents.",
+  "description": "Config-only DeepSeek Harness bundle that mounts the LiveLaunch remote MCP (11 tools) — a Solana token launchpad with unsigned-transaction tools for AI agents. From 1 December 2026 it also runs a local CoinGecko companion MCP and demo.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/cli.js mcp",
+    "demo": "node src/cli.js demo",
+    "test": "node --test test/*.test.js",
+    "check-tools": "node scripts/check-tools.mjs"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,5 +33,9 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
   }
 }
