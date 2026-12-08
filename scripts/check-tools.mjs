@@ -187,6 +187,7 @@ for (const file of walk(ROOT)) {
   lines.forEach((line, index) => {
     if (!/\bfree\b/i.test(line)) return;
     if (line.includes("Sign this free message to set the public links for a token you created.")) return;
+    if (line.includes("A free Analyst key (the Long Tail hackathon access form)")) return;
     fail(`${rel}:${index + 1} says "free". Launch cost is: no platform launch fee; about 0.035 SOL network rent.`);
   });
 }
