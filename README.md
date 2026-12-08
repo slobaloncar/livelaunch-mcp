@@ -1,10 +1,22 @@
 # LiveLaunch MCP
 
+**Demo video (2 min 15 s, captions, no audio):** [docs/demo/livelaunch-coingecko-demo.mp4](https://github.com/slobaloncar/livelaunch-mcp/blob/main/docs/demo/livelaunch-coingecko-demo.mp4). It shows the Curve radar with real CoinGecko trending and new Solana pools, a mint lookup with real data, the price check, and an MCP client listing and calling the 3 tools. Recorded 8 December 2026 with a CoinGecko key that is not shown anywhere in the video. Jump to [For judges](#for-judges).
+
 Remote MCP server for [LiveLaunch](https://livelaunch.fun), a Solana token launchpad on [Meteora Dynamic Bonding Curve](https://livelaunch.fun). Tokens graduate to Meteora DAMM v2.
 
 The live server at the URL below is unchanged: 11 tools, no API key, unsigned transactions only. This repository does not contain the LiveLaunch app or private keys.
 
 From 1 December 2026 the clone also runs a local CoinGecko companion. Setup is the next section. The remote server at `https://livelaunch.fun/mcp` is still the 11-tool MCP described under [Tools](#tools).
+
+## For judges
+
+Quickstart, in order of effort:
+
+1. **No key needed.** The remote LiveLaunch MCP at `https://livelaunch.fun/mcp` (11 tools) has no auth. In a clone, `npm install && npm test` runs 22 tests with a mock `fetch`. They do not call CoinGecko and do not read a key.
+2. **The 3 CoinGecko tools and the demo need a CoinGecko key.** A free Analyst key (the Long Tail hackathon access form) is enough. Run `cp .env.example .env`, put the key in `COINGECKO_API_KEY`, then `npm run demo` and open http://127.0.0.1:8787, or `npm start` for the stdio MCP (`get_solana_market`, `list_solana_pools`, `check_price_before_trade`). Never commit `.env`.
+3. **Without a key** the demo still starts and loads LiveLaunch's fees and tokens. Every CoinGecko panel and tool fails with `MISSING_API_KEY`. There is no mock or canned CoinGecko data in the demo; that is deliberate.
+
+Why `check_price_before_trade` can return `cannot_compare` for a LiveLaunch curve token: the gap needs a CoinGecko USD price for the mint, and a token still on the bonding curve may not have one. On 8 December 2026 CoinGecko's on-chain price endpoint returned no USD price for either listed LiveLaunch token (EAC and STA), although it lists a reserve for them. The tool then says `cannot_compare`, shows the LiveLaunch quote and the CoinGecko SOL price it did get, and builds no transaction. It does not invent a price. When a mint has both a LiveLaunch quote and a CoinGecko price, it computes `gapPct` and returns `within_gap` or `gap_too_wide`. The test `price check flags a wide gap` shows that math with mock fixture numbers, not live data, and the video shows it. A mint CoinGecko prices but LiveLaunch does not list (for example JUP) returns `not_on_livelaunch`.
 
 ## What was built from 1 December 2026
 
