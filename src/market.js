@@ -149,17 +149,31 @@ export async function checkPriceBeforeTrade(deps, raw) {
     protectionEndsAt,
     nowSec,
   };
+  const priceError = priceResult.ok ? null : priceResult.error;
   const verdict = decideVerdict({
     flags,
     comparison,
     quoteError: quoteResult && !quoteResult.ok ? quoteResult.error : null,
-    priceError: priceResult.ok ? null : priceResult.error,
+    priceError,
     maxGapPct: input.maxGapPct,
   });
+  const coingecko = {
+    tokenPriceUsd: prices ? lookupAddress(prices.tokenPrices, input.mint) ?? null : null,
+    solPriceUsd: prices ? lookupAddress(prices.tokenPrices, SOL_MINT) ?? null : null,
+    h24PriceChangePercentage: prices ? lookupAddress(prices.h24PriceChangePercentage, input.mint) ?? null : null,
+    h24VolumeUsd: prices ? lookupAddress(prices.h24VolumeUsd, input.mint) ?? null : null,
+    totalReserveUsd: prices ? lookupAddress(prices.totalReserveUsd, input.mint) ?? null : null,
+    token: tokenResult.ok ? normalizeToken(tokenResult.value.value) : null,
+    sources: [priceResult, tokenResult].filter((result) => result.ok).map((result) => cgSource(result.value)),
+  };
+  const explanation = verdict === "cannot_compare"
+    ? explainCannotCompare({ comparison, coingecko, priceError })
+    : null;
 
   return {
     attribution: ATTRIBUTION,
     verdict,
+    explanation,
     maxGapPct: input.maxGapPct,
     side: input.side,
     amount: input.amountText,
@@ -178,20 +192,12 @@ export async function checkPriceBeforeTrade(deps, raw) {
           source: quoteResult.value.source,
         }
       : null,
-    coingecko: {
-      tokenPriceUsd: prices ? lookupAddress(prices.tokenPrices, input.mint) ?? null : null,
-      solPriceUsd: prices ? lookupAddress(prices.tokenPrices, SOL_MINT) ?? null : null,
-      h24PriceChangePercentage: prices ? lookupAddress(prices.h24PriceChangePercentage, input.mint) ?? null : null,
-      h24VolumeUsd: prices ? lookupAddress(prices.h24VolumeUsd, input.mint) ?? null : null,
-      totalReserveUsd: prices ? lookupAddress(prices.totalReserveUsd, input.mint) ?? null : null,
-      token: tokenResult.ok ? normalizeToken(tokenResult.value.value) : null,
-      sources: [priceResult, tokenResult].filter((result) => result.ok).map((result) => cgSource(result.value)),
-    },
+    coingecko,
     livelaunch: live,
     errors: [priceResult, tokenResult, liveResult, quoteResult]
       .filter((result) => result && !result.ok)
       .map((result) => ({ call: result.call, ...result.error })),
-    nextStep: nextStep(verdict, input.side),
+    nextStep: explanation ?? nextStep(verdict, input.side),
     formula: "executionPriceUsd = executionPriceSol * solPriceUsd; gapPct = (executionPriceUsd - coingeckoPriceUsd) / coingeckoPriceUsd * 100",
   };
 }
@@ -290,22 +296,41 @@ function buildComparison({ side, quote, prices, mint }) {
     : fromAmounts
       ? { ...fromAmounts, field: side === "buy" ? "inputAmountUi / expectedOutUi" : "expectedOutUi / inputAmountUi" }
       : null;
-  if (!execution || !solPrice || !cgPrice || solPrice.number <= 0 || cgPrice.number <= 0 || execution.number <= 0) {
-    return null;
-  }
-  const executionPriceUsd = execution.number * solPrice.number;
-  if (!Number.isFinite(executionPriceUsd) || executionPriceUsd <= 0) return null;
-  const gapPct = ((executionPriceUsd - cgPrice.number) / cgPrice.number) * 100;
-  if (!Number.isFinite(gapPct)) return null;
+  if (!execution || execution.number <= 0) return null;
+  const solOk = Boolean(solPrice && solPrice.number > 0);
+  const cgOk = Boolean(cgPrice && cgPrice.number > 0);
   const spot = decimal(quote?.spotPriceSol);
-  const spotPriceUsd = spot && solPrice.number > 0 ? spot.number * solPrice.number : null;
-  return {
+  const executionPriceUsd = solOk ? execution.number * solPrice.number : null;
+  const spotPriceUsd = solOk && spot ? spot.number * solPrice.number : null;
+  const usdOk = Number.isFinite(executionPriceUsd) && executionPriceUsd > 0;
+  const partial = {
     executionPriceSol: execution.raw ?? execution.number,
     executionPriceSolField: execution.field,
+    solPriceUsd: solOk ? solPrice.raw : null,
+    coingeckoPriceUsd: cgOk ? cgPrice.raw : null,
+    executionPriceUsd: usdOk ? executionPriceUsd : null,
+    spotPriceUsd: Number.isFinite(spotPriceUsd) ? spotPriceUsd : null,
+    gapPct: null,
+    direction: null,
+    note: usdOk
+      ? "executionPriceUsd is the LiveLaunch curve execution price in SOL multiplied by CoinGecko's SOL/USD price. CoinGecko did not return a positive USD price for this mint, so gapPct was not calculated. This is not a CoinGecko price for the mint."
+      : "The curve price was not shown in USD because CoinGecko did not return a positive SOL/USD price.",
+    inputs: {
+      executionPriceSol: execution.raw ?? null,
+      solPriceUsd: solOk ? solPrice.raw : null,
+      coingeckoPriceUsd: cgOk ? cgPrice.raw : null,
+    },
+  };
+  if (!solOk || !cgOk || !usdOk) return partial;
+  const gapPct = ((executionPriceUsd - cgPrice.number) / cgPrice.number) * 100;
+  if (!Number.isFinite(gapPct)) return partial;
+  return {
+    executionPriceSol: partial.executionPriceSol,
+    executionPriceSolField: partial.executionPriceSolField,
     solPriceUsd: solPrice.raw,
     coingeckoPriceUsd: cgPrice.raw,
     executionPriceUsd,
-    spotPriceUsd: Number.isFinite(spotPriceUsd) ? spotPriceUsd : null,
+    spotPriceUsd: partial.spotPriceUsd,
     gapPct,
     direction: directionFor(side, gapPct),
     inputs: {
@@ -329,7 +354,7 @@ function decideVerdict({ flags, comparison, quoteError, priceError, maxGapPct })
   if (flags.isMigrated === true) return "graduated_off_curve";
   if (flags.protectionActive) return "wait_for_protection";
   if (quoteError) return "quote_failed";
-  if (priceError || !comparison) return "cannot_compare";
+  if (priceError || !comparison || comparison.gapPct == null || !Number.isFinite(comparison.gapPct)) return "cannot_compare";
   if (Math.abs(comparison.gapPct) > maxGapPct) return "gap_too_wide";
   return "within_gap";
 }
@@ -351,8 +376,67 @@ function nextStep(verdict, side) {
     case "quote_failed":
       return "The LiveLaunch quote failed. This tool did not build a transaction.";
     default:
-      return "CoinGecko did not return a positive USD price for the mint and for SOL, so no gap was calculated. This tool did not build a transaction.";
+      return "The gap was not calculated. This tool did not build a transaction.";
   }
+}
+
+function explainCannotCompare({ comparison, coingecko, priceError }) {
+  const tokenMissing = !positiveDecimal(coingecko?.tokenPriceUsd);
+  const solMissing = !positiveDecimal(coingecko?.solPriceUsd);
+  const parts = [];
+  if (priceError) {
+    parts.push("CoinGecko's price request failed, so the gap against the bonding-curve quote was not calculated. The verdict is cannot_compare.");
+  } else if (tokenMissing) {
+    parts.push("CoinGecko did not return a positive USD price for this mint, so the gap against the bonding-curve quote was not calculated. The verdict is cannot_compare. A token still on the bonding curve often has no CoinGecko USD price.");
+  } else if (solMissing) {
+    parts.push("CoinGecko returned a USD price for this mint but not a positive SOL/USD price, so the curve quote could not be converted to USD and the gap was not calculated. The verdict is cannot_compare.");
+  } else {
+    parts.push("The gap could not be calculated from the prices CoinGecko returned. The verdict is cannot_compare.");
+  }
+  if (comparison?.executionPriceUsd != null && !solMissing) {
+    parts.push(`CoinGecko did return a SOL price of ${coingecko.solPriceUsd} USD. The LiveLaunch curve execution price is ${comparison.executionPriceSol} SOL, which is ${formatComputed(comparison.executionPriceUsd)} USD at that SOL price. That USD figure is the curve quote times the CoinGecko SOL price. It is not a CoinGecko price for this mint.`);
+  } else if (!solMissing) {
+    parts.push(`CoinGecko did return a SOL price of ${coingecko.solPriceUsd} USD. The LiveLaunch quote did not include a positive execution price in SOL, so the curve price was not shown in USD.`);
+  } else {
+    parts.push("CoinGecko did not return a positive SOL/USD price, so the curve price was not shown in USD.");
+  }
+  const available = availableCoinGeckoFields(coingecko);
+  if (available.length) {
+    parts.push(`Other CoinGecko data that was returned: ${available.join("; ")}.`);
+  }
+  parts.push("This tool did not build a transaction.");
+  return parts.join(" ");
+}
+
+function availableCoinGeckoFields(coingecko) {
+  const items = [];
+  const add = (label, value) => {
+    if (value == null || value === "") return;
+    items.push(`${label}: ${typeof value === "object" ? JSON.stringify(value) : value}`);
+  };
+  add("total reserve USD", coingecko?.totalReserveUsd);
+  add("24h volume USD", coingecko?.h24VolumeUsd);
+  add("24h price change %", coingecko?.h24PriceChangePercentage);
+  const token = coingecko?.token;
+  if (token) {
+    add("token name", token.name);
+    add("token symbol", token.symbol);
+    add("token endpoint price USD", token.priceUsd);
+    add("token endpoint reserve USD", token.totalReserveUsd);
+    add("token endpoint 24h volume USD", token.volumeUsd24h);
+    add("token endpoint market cap USD", token.marketCapUsd);
+  }
+  return items;
+}
+
+function positiveDecimal(value) {
+  const parsed = decimal(value);
+  return Boolean(parsed && parsed.number > 0);
+}
+
+function formatComputed(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
+  return value.toPrecision(12).replace(/\.?0+$/, "");
 }
 
 function liveLaunchToken(result) {

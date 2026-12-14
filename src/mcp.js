@@ -62,7 +62,7 @@ export function createMcpServer(services = createServices()) {
     "check_price_before_trade",
     {
       title: "Price check before a LiveLaunch trade",
-      description: "Call before build_buy_tx or build_sell_tx on https://livelaunch.fun/mcp. Compares the LiveLaunch bonding-curve quote with the CoinGecko on-chain USD price. Buy amount is SOL. Sell amount is tokens. Verdict wait_for_protection when protectionEndsAt is in the future. Verdict graduated_off_curve when LiveLaunch reports isMigrated. Does not build, sign, or broadcast. Data provided by Coingecko. On-chain data provided by GeckoTerminal.",
+      description: "Call before build_buy_tx or build_sell_tx on https://livelaunch.fun/mcp. Compares the LiveLaunch bonding-curve quote with the CoinGecko on-chain USD price. Buy amount is SOL. Sell amount is tokens. Verdict wait_for_protection when protectionEndsAt is in the future. Verdict graduated_off_curve when LiveLaunch reports isMigrated. Verdict cannot_compare when CoinGecko has no positive USD price for the mint: the result explains that, returns whatever CoinGecko fields did come back, and if a SOL price came back includes the curve execution price in USD (quote times that SOL price, not a CoinGecko mint price). Does not build, sign, or broadcast. Data provided by Coingecko. On-chain data provided by GeckoTerminal.",
       inputSchema: z.object({
         mint: address.describe("Solana token mint."),
         side: z.enum(["buy", "sell"]),

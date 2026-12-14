@@ -249,8 +249,12 @@ function renderPretrade(host, data) {
     ["Quote min out", data.quote?.minOutUi],
     ["Pool fee %", data.quote?.poolFee?.pct],
     ["protectionEndsAt", data.flags?.protectionEndsAt],
+    ["CG reserve USD", data.coingecko?.totalReserveUsd],
+    ["CG 24h volume USD", data.coingecko?.h24VolumeUsd],
+    ["CG 24h change %", data.coingecko?.h24PriceChangePercentage],
     ["Formula", data.formula],
   ]));
+  if (data.comparison?.note) host.append(paragraph(data.comparison.note));
   if (data.quote?.source) host.append(sourceNode(data.quote.source));
   host.append(sourceList(data.coingecko?.sources));
   if (data.errors?.length) host.append(errorNode(data.errors.map((item) => `${item.call}: ${item.message}`).join(" ")));
