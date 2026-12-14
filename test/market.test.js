@@ -303,6 +303,69 @@ test("a missing CoinGecko key fails the price check before a quote", async () =>
   assert.equal(quotes, 0);
 });
 
+test("a missing CoinGecko mint price explains cannot_compare and still prices the curve in USD", async () => {
+  const base = deps();
+  base.coingecko.simplePrices = async () => cg({
+    data: {
+      attributes: {
+        token_prices: { [MINT]: null, [SOL_MINT]: "100" },
+        total_reserve_in_usd: { [MINT]: "25000" },
+        h24_volume_usd: { [MINT]: "10.5" },
+        h24_price_change_percentage: { [MINT]: null },
+      },
+    },
+  }, "/api/v3/onchain/simple/networks/solana/token_price/" + MINT);
+  base.coingecko.token = async () => cg(tokenPayload(null), "/api/v3/onchain/networks/solana/tokens/" + MINT);
+  const result = await checkPriceBeforeTrade(base, { mint: MINT, side: "buy", amount: 0.1 });
+  assert.equal(result.verdict, "cannot_compare");
+  assert.equal(result.comparison.gapPct, null);
+  assert.equal(result.comparison.direction, null);
+  assert.equal(result.comparison.coingeckoPriceUsd, null);
+  assert.equal(result.comparison.solPriceUsd, "100");
+  assert.equal(result.comparison.executionPriceSol, "0.00002");
+  assert.ok(Math.abs(result.comparison.executionPriceUsd - 0.002) < 1e-12);
+  assert.equal(result.coingecko.tokenPriceUsd, null);
+  assert.equal(result.coingecko.solPriceUsd, "100");
+  assert.equal(result.coingecko.totalReserveUsd, "25000");
+  assert.equal(result.coingecko.h24VolumeUsd, "10.5");
+  assert.equal(result.coingecko.token.priceUsd, null);
+  assert.equal(result.coingecko.token.totalReserveUsd, "25000");
+  assert.match(result.explanation, /did not return a positive USD price for this mint/);
+  assert.match(result.explanation, /SOL price of 100 USD/);
+  assert.match(result.explanation, /0\.002 USD/);
+  assert.match(result.explanation, /not a CoinGecko price for this mint/);
+  assert.match(result.explanation, /total reserve USD: 25000/);
+  assert.match(result.explanation, /24h volume USD: 10\.5/);
+  assert.match(result.explanation, /did not build a transaction/);
+  assert.equal(result.nextStep, result.explanation);
+  assert.equal(result.explanation.includes("gapPct is 0"), false);
+});
+
+test("without a SOL price the curve is not converted to USD and no gap is invented", async () => {
+  const base = deps();
+  base.coingecko.simplePrices = async () => cg({
+    data: {
+      attributes: {
+        token_prices: { [MINT]: null, [SOL_MINT]: null },
+        total_reserve_in_usd: { [MINT]: "1800" },
+      },
+    },
+  }, "/api/v3/onchain/simple/networks/solana/token_price/" + MINT);
+  base.coingecko.token = async () => cg(tokenPayload(null), "/api/v3/onchain/networks/solana/tokens/" + MINT);
+  const result = await checkPriceBeforeTrade(base, { mint: MINT, side: "buy", amount: 0.1 });
+  assert.equal(result.verdict, "cannot_compare");
+  assert.equal(result.comparison.gapPct, null);
+  assert.equal(result.comparison.executionPriceUsd, null);
+  assert.equal(result.comparison.coingeckoPriceUsd, null);
+  assert.equal(result.coingecko.solPriceUsd, null);
+  assert.equal(result.coingecko.totalReserveUsd, "1800");
+  assert.match(result.explanation, /did not return a positive USD price for this mint/);
+  assert.match(result.explanation, /curve price was not shown in USD/);
+  assert.match(result.explanation, /total reserve USD: 1800/);
+  assert.match(result.explanation, /did not build a transaction/);
+  assert.equal(result.explanation.includes("which is"), false);
+});
+
 test("a sell without executionPriceSol derives the price from the quote amounts", async () => {
   const base = deps({ tokenPrice: "0.002" });
   base.livelaunch.quote = async () => ({

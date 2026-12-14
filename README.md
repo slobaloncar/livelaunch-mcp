@@ -12,11 +12,25 @@ From 1 December 2026 the clone also runs a local CoinGecko companion. Setup is t
 
 Quickstart, in order of effort:
 
-1. **No key needed.** The remote LiveLaunch MCP at `https://livelaunch.fun/mcp` (11 tools) has no auth. In a clone, `npm install && npm test` runs 22 tests with a mock `fetch`. They do not call CoinGecko and do not read a key.
+1. **No key needed.** The remote LiveLaunch MCP at `https://livelaunch.fun/mcp` (11 tools) has no auth. In a clone, `npm install && npm test` runs 24 tests with a mock `fetch`. They do not call CoinGecko and do not read a key.
 2. **The 3 CoinGecko tools and the demo need a CoinGecko key.** A free Analyst key (the Long Tail hackathon access form) is enough. Run `cp .env.example .env`, put the key in `COINGECKO_API_KEY`, then `npm run demo` and open http://127.0.0.1:8787, or `npm start` for the stdio MCP (`get_solana_market`, `list_solana_pools`, `check_price_before_trade`). Never commit `.env`.
 3. **Without a key** the demo still starts and loads LiveLaunch's fees and tokens. Every CoinGecko panel and tool fails with `MISSING_API_KEY`. There is no mock or canned CoinGecko data in the demo; that is deliberate.
 
-Why `check_price_before_trade` can return `cannot_compare` for a LiveLaunch curve token: the gap needs a CoinGecko USD price for the mint, and a token still on the bonding curve may not have one. On 8 December 2026 CoinGecko's on-chain price endpoint returned no USD price for either listed LiveLaunch token (EAC and STA), although it lists a reserve for them. The tool then says `cannot_compare`, shows the LiveLaunch quote and the CoinGecko SOL price it did get, and builds no transaction. It does not invent a price. When a mint has both a LiveLaunch quote and a CoinGecko price, it computes `gapPct` and returns `within_gap` or `gap_too_wide`. The test `price check flags a wide gap` shows that math with mock fixture numbers, not live data, and the video shows it. A mint CoinGecko prices but LiveLaunch does not list (for example JUP) returns `not_on_livelaunch`.
+Why `check_price_before_trade` can return `cannot_compare` for a LiveLaunch curve token: the gap needs a CoinGecko USD price for the mint, and a token still on the bonding curve may not have one. On 8 December 2026 CoinGecko's on-chain price endpoint returned no USD price for either listed LiveLaunch token (EAC and STA), although it lists a reserve for them. The tool then says `cannot_compare` and explains that the mint has no CoinGecko USD price. It shows the LiveLaunch quote, the CoinGecko SOL price, any other CoinGecko fields that were returned (such as reserve or 24h volume), and the curve execution price in USD when that SOL price is present. That USD figure is the curve quote times the CoinGecko SOL price. It is not a CoinGecko price for the mint, and `gapPct` stays unset. It builds no transaction. It does not invent a token price. When a mint has both a LiveLaunch quote and a CoinGecko price, it computes `gapPct` and returns `within_gap` or `gap_too_wide`. The test `price check flags a wide gap` shows that math with mock fixture numbers, not live data, and the video shows it. A mint CoinGecko prices but LiveLaunch does not list (for example JUP) returns `not_on_livelaunch`.
+
+## Try it in 60 seconds
+
+No CoinGecko key is required for this path.
+
+```bash
+git clone https://github.com/slobaloncar/livelaunch-mcp.git
+cd livelaunch-mcp
+npm install
+npm test
+npm run demo
+```
+
+Open http://127.0.0.1:8787. LiveLaunch fees and on-curve tokens load from the public API. CoinGecko panels say `MISSING_API_KEY` until you set `COINGECKO_API_KEY` in `.env` (see [Setup](#setup)) and restart.
 
 ## What was built from 1 December 2026
 
@@ -265,6 +279,8 @@ There is no build script, so a GitHub install does not need a `prepare` allowlis
 A minimal Node script that only calls `tools/list` (no keys, no transaction tools) is in [`examples/list-tools.mjs`](./examples/list-tools.mjs).
 
 ## Security model
+
+LiveLaunch calls Solana through its server-side RPC proxy (`rpc` on `GET /api/v1/health`). This client does not hold that RPC key, or the CoinGecko key.
 
 LiveLaunch MCP is **non-custodial**.
 
